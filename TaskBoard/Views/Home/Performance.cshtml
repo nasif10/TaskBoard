@@ -1,0 +1,140 @@
+﻿@{
+    ViewData["Title"] = "Performance";
+}
+
+@section Styles {
+    <style>
+        @@media (min-width: 1400px) {
+            #tblTask {
+                width: 1000px;
+            }
+        }
+
+        #tblTask > tr > th {
+            border: 1px solid black;
+            border-collapse: collapse;
+        }
+    </style>
+}
+
+<div class="row mt-4">
+    <div class="col-md-2">
+        <input id="daterange" type="date" class="form-control form-control-sm">
+    </div>
+</div>
+
+<table id="tblPerform" class="display"></table>
+
+<div class="modal fade" id="userSummaryModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalLabel">Timeline</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <table id="tblTask" class="table"></table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            const fp = $("#daterange").flatpickr({
+                mode: "range",
+                allowInput: true,
+                altInput: true,
+                altFormat: "j M, y",
+                dateFormat: "Y-m-d",
+                defaultDate: [new Date()],
+                onClose: function(selectedDates, dateStr, instance){
+                   $('#tblPerform').DataTable().ajax.reload();
+                }
+            });
+
+            new DataTable('#tblPerform', {
+                ajax: {
+                    url: '/Task/GetUserSummary',
+                    type: 'Get',
+                    datatype: 'json',
+                    data: function(d){
+                        let [date1, date2] = fp.selectedDates.map(d => fp.formatDate(d, "Y-m-d"));
+                        //console.log(date1);
+                        //console.log(date2);
+                        d.date1 = date1;
+                        d.date2 = date2;
+                    },
+                    dataSrc: function (result) {
+                        if (result.success === false) {
+                            Toast('Error', result.message, 'error');
+                            return [];
+                        }
+                        return result.data;
+                    }
+                },
+                columns: [
+                    {
+                        data: null,
+                        title: '#',
+                        render: function (data, type, row, meta) {
+                            return meta.row + 1;
+                        },
+                        type: 'string',
+                        width: "4%"
+                    },
+                    { data: null, title: 'User', width: "15%",
+                        render: function (data, type, row, meta) {
+                            return `<a href="#" onclick="openModal(${data.userassigned});">${data.userassignedname}</a>`;
+                        }
+                    },
+                    { data: 'totalCount', title: 'Total', type: 'string', width: "8%" },
+                    { data: 'pendingcount', title: 'Pending', type: 'string', width: "8%" },
+                    { data: 'inprogresscount', title: 'In-Progress', type: 'string', width: "10%" },
+                    { data: 'holdcount', title: 'Hold', type: 'string', width: "8%" },
+                    { data: 'donecount', title: 'Done', type: 'string', width: "37%" },
+                    { data: null, width: "10%",
+                        render: function (data){
+                            let quotient = Math.round((data.donecount / data.totalCount).toFixed(2) * 100);
+                            let bg = quotient >= 75 ? 'bg-success' : (quotient >= 50 && quotient < 75) ? 'bg-info' : (quotient >= 25 && quotient < 50) ? 'bg-warning' : 'bg-danger';
+                            return `<div class="progress" role="progressbar"> <div class="progress-bar ${bg}" style="width: ${quotient}%">${quotient}%</div></div>`;
+                        }
+                    },
+                ],
+                paging: false,
+                searching: false,
+                ordering: false,
+                info: false
+
+            });
+        });
+
+        function openModal(userassigned) {
+            $.ajax({
+                type: "GET",
+                url: "/Task/GetTasksByUser?id=" + userassigned,
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        const $tbl = $('#tblTask');
+                        $tbl.empty();
+                        $tbl.append('<tr> <th scope="col">CreatedAt</th> <th scope="col">Title</th> <th scope="col">Project</th> <th scope="col">Org</th> <th scope="col">UserCreated</th> <th scope="col">Type</th> <th scope="col">Priority</th> <th scope="col">Status</th> <th scope="col">DueDate</th> <th scope="col">StartedAt</th> <th scope="col">CompletedAt</th> </tr>');
+                        $.each(result.data, function(key, value) {
+                            let row = `<tr> <td>${value.createdat}</td> <td>${value.title}</td> <td>${value.projectName}</td> <td>${value.orgName}</td> <td>${value.userCreatedName}</td> <td>${value.type == 0 ? 'Dev.' : 'Service'}</td> <td>${value.priority == 0 ? 'Low' : value.priority == 1 ? 'Medium' : value.priority == 2 ? 'High' : 'Urgent'}</td> <td>${value.status == 0 ? 'Pending' : value.priority == 1 ? 'In Progress' : value.priority == 2 ? 'Hold' : 'Done'}</td> <td>${value.dueDate ?? ''}</td> <td>${value.startedat ?? ''}</td> <td>${value.completedat ?? ''}</td> </tr>`;
+                            $tbl.append(row);
+                        });
+
+                        $('#userSummaryModal').modal('show');
+                    } else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,160 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+@section Styles {
+    <style>
+        .bg-f5f9fa { background-color: #f5f9fa; }
+        .card { background-color: #f5f9fa; }
+        .card-body .row:nth-of-type(2) p { margin-bottom: 0.35rem; }
+    </style>
+}
+
+<div class="row justify-content-end mt-4">
+    <div class="col-md-2">
+        <input id="daterange" type="date" class="form-control form-control-sm">
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col border-bottom"><h5 id="total">0</h5><p class="text-muted">Total</p></div>
+                </div>
+                <div class="row text-center">
+                    <div class="col border-end"><h5 id="pending">0</h5><p class="text-muted">Pending</p></div>
+                    <div class="col border-end"><h5 id="inprogress">0</h5><p class="text-muted">In Progress</p></div>
+                    <div class="col border-end"><h5 id="hold">0</h5><p class="text-muted">Hold</p></div>
+                    <div class="col"><h5 id="done">0</h5><p class="text-muted">Done</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col border-bottom"><h5 id="late">0</h5><p class="text-muted">Late</p></div>
+                </div>
+                <div class="row text-center">
+                    <div class="col"><h5 id="overdue">0</h5><p class="text-muted">Overdue</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col border-bottom"><h5 id="avgcompletiontime">0</h5><p class="text-muted">Average Completion Time (H)</p></div>
+                </div>
+                <div class="row text-center">
+                    <div class="col border-end"><h5 id="completionrate">0</h5><p class="text-muted">Completion Rate (%)</p></div>
+                    <div class="col"><h5 id="ontimecompletionrate">0</h5><p class="text-muted">On-Time Completion Rate (%)</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col">
+        <ul id="leastBusyUsers" class="list-group">
+            <li class="list-group-item bg-f5f9fa d-flex justify-content-between align-items-center"> Top 3 Available Users </li>
+        </ul>
+    </div>
+    <div class="col">
+        <ul id="topOverdueUsers" class="list-group">
+            <li class="list-group-item bg-f5f9fa d-flex justify-content-between align-items-center"> Top 3 Overdue Users </li>
+        </ul>
+    </div>
+    <div class="col">
+        <ul id="topEfficientUsers" class="list-group">
+            <li class="list-group-item bg-f5f9fa d-flex justify-content-between align-items-center"> Top 3 Efficient Users </li>
+        </ul>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            const fp = $("#daterange").flatpickr({
+                mode: "range",
+                allowInput: true,
+                altInput: true,
+                altFormat: "j M, y",
+                dateFormat: "Y-m-d",
+                defaultDate: [new Date()],
+                onClose: function(selectedDates, dateStr, instance){
+                    let formattedDate = selectedDates.map(d => instance.formatDate(d, "Y-m-d"));
+                    loadDashboardStatus(formattedDate[0],formattedDate[1]);
+                }
+            });
+
+            let currentdate = fp.formatDate(new Date(), "Y-m-d");
+            loadDashboardStatus(currentdate, null);
+
+            loadDashboardRanking();
+        });
+
+        function loadDashboardStatus(date1,date2){
+            $.ajax({
+                type: "GET",
+                url: "/Task/GetDashboardStatus",
+                dataType: "json",
+                data: { date1: date1, date2: date2 },
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#total').text(result.data[0].totalCount);
+                        $('#pending').text(result.data[0].pendingCount);
+                        $('#inprogress').text(result.data[0].inprogressCount);
+                        $('#hold').text(result.data[0].holdCount);
+                        $('#done').text(result.data[0].doneCount);
+
+                        $('#late').text(result.data[0].lateCount);
+                        $('#overdue').text(result.data[0].overdueCount);
+
+                        $('#avgcompletiontime').text(result.data[0].avgcompletiontime);
+                        $('#completionrate').text(result.data[0].completionrate);
+                        $('#ontimecompletionrate').text(result.data[0].ontimecompletionrate);
+                    } else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                }
+            });
+        }
+
+        function loadDashboardRanking(){
+            $.ajax({
+                type: "GET",
+                url: "/Task/GetDashboardRanking",
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $.each(result.data[0], function(key, value) {
+                            $('#leastBusyUsers').append(`<li class="list-group-item d-flex justify-content-between align-items-center"> ${value.name} <span class="badge bg-light text-dark rounded-pill">${value.taskCount}</span> </li>`);
+                        });
+                        $.each(result.data[1], function(key, value) {
+                            $('#topOverdueUsers').append(`<li class="list-group-item d-flex justify-content-between align-items-center"> ${value.name} <span class="badge bg-light text-dark rounded-pill">${value.taskCount}</span> </li>`);
+                        });
+                        $.each(result.data[2], function(key, value) {
+                            $('#topEfficientUsers').append(`<li class="list-group-item d-flex justify-content-between align-items-center"> ${value.name} <span class="badge bg-light text-dark rounded-pill">${value.lowavgcompletiontime}</span> </li>`);
+                        });
+                    } else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                }
+            });
+        }
+    </script>
+}

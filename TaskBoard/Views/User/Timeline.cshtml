@@ -1,0 +1,77 @@
+﻿@{
+    ViewData["Title"] = "Timeline";
+}
+
+@section Styles {
+    <style>
+        .bg-fef4f6 { background-color: #fef4f6 !important; }
+    </style>
+}
+
+<table id="tblTimeline" class="display"></table>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            new DataTable('#tblTimeline', {
+                ajax: {
+                    url: '/Task/GetTimeline',
+                    type: 'Get',
+                    datatype: 'json',
+                    dataSrc: function (result) {
+                        if (result.success === false) {
+                            Toast('Error', result.message, 'error');
+                            return [];
+                        }
+                        return result.data;
+                    }
+                },
+                columns: [
+                    {
+                        data: null,
+                        title: '#',
+                        render: function (data, type, row, meta) {
+                            return meta.row + 1;
+                        },
+                        type: 'string',
+                        width: "4%"
+                    },
+                    { data: 'title', title: 'Title', width: "20%" },
+                    { data: 'projectName', title: 'Project', width: "10%" },
+                    { data: 'orgName', title: 'Org', width: "10%" },
+                    { data: 'type', title: 'Type', width: "7%",
+                        render: function (data){
+                            return data == 0 ? 'Dev.' : 'Service';
+                        }
+                    },
+                    { data: 'priority', title: 'Priority', width: "8%",
+                        render: function (data){
+                            return data == 0 ? 'Low' : data == 1 ? 'Medium' : data == 2 ? 'High' : 'Urgent';
+                        }
+                    },
+                    { data: 'createdat', title: 'CreatedAt', width: "9%", type: 'string', className: 'small' },
+                    { data: 'dueDate', title: 'DueDate', width: "9%", type: 'string', className: 'small' },
+                    { data: 'startedat', title: 'StartedAt', width: "9%", type: 'string', className: 'small' },
+                    { data: 'completedat', title: 'CompletedAt', width: "14%", type: 'string', className: 'small' },
+                ],
+                rowGroup: {
+                    dataSrc: 'completedat1'
+                },
+                createdRow: function (row, data, dataIndex) {
+                    if (data.dueDate !== null && data.completedat !== null) {
+                        let duedate = new Date(data.dueDate);
+                        let completedat = new Date(data.completedat);
+                        if (completedat > duedate) {
+                            $(row).find('td').eq(9).addClass('text-danger');
+                        }
+                    }
+                },
+                paging: false,
+                searching: false,
+                ordering: false,
+                info: false
+
+            });
+        });
+    </script>
+}

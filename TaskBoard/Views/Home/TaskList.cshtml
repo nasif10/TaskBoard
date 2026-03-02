@@ -1,0 +1,804 @@
+﻿@{
+    ViewData["Title"] = "Task List";
+}
+
+@section Styles {
+    <style>
+        #divComment { max-height: 300px; overflow-y:auto; }
+    </style>
+}
+
+<div class="row mt-3">
+    <div class="col-md-2">
+        <label for="daterange"><small class="text-muted">Date Range</small></label>
+        <input id="daterange" type="date" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+        <label for="ddlProj"><small class="text-muted">Project</small></label>
+        <select id="ddlProj" class="form-select form-select-sm"></select>
+    </div>
+    <div class="col-md-2">
+        <label for="ddlOrg"><small class="text-muted">Org</small></label>
+        <select id="ddlOrg" class="form-select form-select-sm"></select>
+    </div>
+    <div class="col-md-2">
+        <label for="ddlUser"><small class="text-muted">User</small></label>
+        <select id="ddlUser" class="form-select form-select-sm"></select>
+    </div>
+    <div class="col-md-2">
+        <label for="ddlStatus"><small class="text-muted">Status</small></label>
+        <select id="ddlStatus" class="form-select form-select-sm">
+            <option value="" selected>All</option>
+            <option value="0">Pending</option>
+            <option value="1">In-Progress</option>
+            <option value="2">Hold</option>
+            <option value="3">Done</option>
+        </select>
+    </div>
+    <div class="col-md-1">
+        <label for="ddlPriority"><small class="text-muted">Priority</small></label>
+        <select id="ddlPriority" class="form-select form-select-sm">
+            <option value="" selected>All</option>
+            <option value="0">Low</option>
+            <option value="1">Medium</option>
+            <option value="2">High</option>
+            <option value="3">Urgent</option>
+        </select>
+    </div>
+    <div class="col-md-1">
+        <button type="button" id="btnSubmit" class="btn btn-sm btn-outline-primary mt-4"><i class="bi bi-arrow-repeat"></i></button>
+    </div>
+</div>
+
+<table id="tblTasks" class="display"></table>
+
+<div class="modal fade" id="addTaskModal" tabindex="-1" aria-labelledby="addTaskModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-5" id="addTaskModalLabel">Create Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post">
+                    <div class="row mb-2 d-flex align-items-center">
+                        <label for="atxtTitle" class="col-sm-2 col-form-label">Title</label>
+                        <div class="col-sm-10">
+                            <input id="atxtTitle" name="Title" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="row mb-2 d-flex align-items-center">
+                        <label for="atxtDesc" class="col-sm-2 col-form-label">Desc.</label>
+                        <div class="col-sm-10">
+                            <textarea id="atxtDesc" name="Description" class="form-control form-control-sm" rows="1"></textarea>
+                        </div>
+                    </div>
+                    <div class="row mb-2 d-flex align-items-center">
+                        <label for="addlProj" class="col-sm-2 col-form-label">Project</label>
+                        <div class="col-sm-10">
+                            <select id="addlProj" class="form-select form-select-sm"></select>
+                        </div>
+                    </div>
+                    <div class="row mb-2 d-flex align-items-center">
+                        <label for="addlOrg" class="col-sm-2 col-form-label">Org</label>
+                        <div class="col-sm-10">
+                            <select id="addlOrg" class="form-select form-select-sm"></select>
+                        </div>
+                    </div>
+                    <div class="row mb-2 d-flex align-items-center">
+                        <label for="addlType" class="col-sm-2 col-form-label">Type</label>
+                        <div class="col-sm-10">
+                            <select id="addlType" class="form-select form-select-sm">
+                                <option selected disabled>Select Type</option>
+                                <option value="0">Development</option>
+                                <option value="1">Service</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-2 d-flex align-items-center">
+                        <label for="addlPriority" class="col-sm-2 col-form-label">Priority</label>
+                        <div class="col-sm-10">
+                            <select id="addlPriority" class="form-select form-select-sm">
+                                <option selected disabled>Select Priority</option>
+                                <option value="0">Low</option>
+                                <option value="1">Medium</option>
+                                <option value="2">High</option>
+                                <option value="3">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-2 d-flex align-items-center">
+                        <label for="addlUserAssigned" class="col-sm-2 col-form-label">User</label>
+                        <div class="col-sm-10">
+                            <select id="addlUserAssigned" class="form-select form-select-sm"></select>
+                        </div>
+                    </div>
+                    <div class="row mb-2 d-flex align-items-center">
+                        <label for="atxtDueDate" class="col-sm-2 col-form-label"><small>Due Date</small></label>
+                        <div class="col-sm-10">
+                            <input id="atxtDueDate" type="date" name="DueDate" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-primary" onclick="createTask()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editTaskModal" tabindex="-1" aria-labelledby="editTaskModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-5" id="editTaskModalLabel">Edit Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="post">
+                    <div class="row mb-2">
+                        <input type="hidden" id="tId" />
+                        <label for="etxtTitle" class="col-sm-2 col-form-label">Title</label>
+                        <div class="col-sm-10 d-flex align-items-center">
+                            <input id="etxtTitle" name="Title" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <label for="etxtDesc" class="col-sm-2 col-form-label">Desc.</label>
+                        <div class="col-sm-10 d-flex align-items-center">
+                            <textarea id="etxtDesc" name="Description" class="form-control form-control-sm" rows="1"></textarea>
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <label for="eddlProj" class="col-sm-2 col-form-label">Project</label>
+                        <div class="col-sm-10 d-flex align-items-center">
+                            <select id="eddlProj" class="form-select form-select-sm"></select>
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <label for="eddlOrg" class="col-sm-2 col-form-label">Org</label>
+                        <div class="col-sm-10 d-flex align-items-center">
+                            <select id="eddlOrg" class="form-select form-select-sm"></select>
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <label for="eddlType" class="col-sm-2 col-form-label">Type</label>
+                        <div class="col-sm-10 d-flex align-items-center">
+                            <select id="eddlType" class="form-select form-select-sm">
+                                <option selected disabled>Select Type</option>
+                                <option value="0">Development</option>
+                                <option value="1">Service</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <label for="eddlPriority" class="col-sm-2 col-form-label">Priority</label>
+                        <div class="col-sm-10 d-flex align-items-center">
+                            <select id="eddlPriority" class="form-select form-select-sm">
+                                <option selected disabled>Select Priority</option>
+                                <option value="0">Low</option>
+                                <option value="1">Medium</option>
+                                <option value="2">High</option>
+                                <option value="3">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <label for="eddlUserAssigned" class="col-sm-2 col-form-label">User</label>
+                        <div class="col-sm-10 d-flex align-items-center">
+                            <select id="eddlUserAssigned" class="form-select form-select-sm"></select>
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <label for="etxtDueDate" class="col-sm-2 col-form-label"><small>Due Date</small></label>
+                        <div class="col-sm-10 d-flex align-items-center">
+                            <input id="etxtDueDate" type="date" name="DueDate" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-primary" onclick="updateTask()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="commentModal" tabindex="-1" aria-labelledby="commentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5">Comment</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="ctId" />
+                <div id="divComment"></div>
+                <div class="input-group input-group-sm my-1">
+                    <input type="text" id="txtComment" class="form-control form-control-sm">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="createComments()"><i class="bi bi-send-fill"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            const fp = $("#daterange").flatpickr({
+                mode: "range",
+                allowInput: true,
+                altInput: true,
+                altFormat: "j M, y",
+                dateFormat: "Y-m-d",
+                defaultDate: [new Date()]
+            });
+            $("#atxtDueDate").flatpickr({
+                allowInput: true,
+                enableTime: true,
+                dateFormat: "Y-m-d H:i",
+            });
+            $("#etxtDueDate").flatpickr({
+                allowInput: true,
+                enableTime: true,
+                dateFormat: "Y-m-d H:i",
+            });
+
+            getProjects();
+            getUsers();
+
+            $("#ddlProj").on("change", function() {
+                let pId = $('#ddlProj').val();
+                getOrgs(pId);
+            });
+
+            new DataTable('#tblTasks', {
+                ajax: {
+                    url: '/Task/GetTasks',
+                    type: 'Get',
+                    datatype: 'json',
+                    data: function(d){
+                        let [date1, date2] = fp.selectedDates.map(d => fp.formatDate(d, "Y-m-d"));
+                        d.date1 = date1;
+                        d.date2 = date2;
+                        d.projectid = $('#ddlProj').val();
+                        d.orgid = $('#ddlOrg').val();
+                        d.userid = $('#ddlUser').val();
+                        d.status = $('#ddlStatus').val();
+                        d.priority = $('#ddlPriority').val();
+                    },
+                    dataSrc: function (result) {
+                        if (result.success === false) {
+                            Toast('Error', result.message, 'error');
+                            return [];
+                        }
+                        return result.data;
+                    }
+                },
+                columns: [
+                    {
+                        data: null,
+                        title: '#',
+                        render: function (data, type, row, meta) {
+                            return meta.row + 1;
+                        },
+                        type: 'string',
+                        width: "4%"
+                    },
+                    { data: 'createdat', title: 'CreatedAt', width: "6%" },
+                    { data: 'projectName', title: 'Project', width: "10%" },
+                    { data: 'orgName', title: 'Org', width: "10%" },
+                    { data: 'title', title: 'Title', width: "24%" },
+                    { data: 'type', title: 'Type', width: "8%",
+                        render: function (data){
+                            return data == 0 ? 'Dev.' : 'Service';
+                        }
+                    },
+                    { data: 'userAssignedName', title: 'User', width: "10%" },
+                    { data: 'priority', title: 'Priority', width: "10%",
+                        render: function (data){
+                            return data == 0 ? 'Low' : data == 1 ? 'Medium' : data == 2 ? 'High' : 'Urgent';
+                        }
+                    },
+                    { data: 'dueDate', title: 'Due Date', width: "9%" },
+                    { data: 'status', title: 'Status', width: "9%",
+                        render: function (data) {
+                            let text = data == 0 ? 'Pending' : data == 1 ? 'In Progress' : data == 2 ? 'Hold' : 'Done';
+                            let bc = data == 0 ? 'bg-danger' : data == 1 ? 'bg-primary' : data == 2 ? 'bg-warning' : 'bg-success';
+                            return `<small><span class="badge ${bc}">${text}</span></small>`;
+                        }
+                    },
+                    {
+                        data: null,
+                        render: function (data) {
+                            return '<a href="#" onclick="addComment(' + data.id + ')"><i class="bi bi-chat-left-text"></i></a>';
+                        },
+                        orderable: false,
+                        width: "2%"
+                    },
+                    {
+                        data: null,
+                        render: function (data) {
+                            return '<a href="#" onclick="editTask(' + data.id + ')"><i class="bi bi-pencil-square"></i></a>';
+                        },
+                        orderable: false,
+                        width: "2%"
+                    },
+                    {
+                        data: null,
+                        render: function (data) {
+                            return '<a href="#" onclick="deleteTask(' + data.id + ')"><i class="bi bi-trash text-danger"></i></a>';
+                        },
+                        orderable: false,
+                        width: "2%"
+                    }
+                ],
+                layout: {
+                    topStart: function (){
+                        let $toolbar = $('<div></div>');
+                        $toolbar.html('<button class="btn btn-sm btn-outline-primary" onclick="addTask()">Create New <i class="bi bi-plus-circle-dotted"></i></button>');
+                        return $toolbar[0];
+                    },
+                    bottomStart: 'pageLength',
+                    bottomEnd: 'paging'
+                },
+                info: false
+
+            });
+
+            $("#btnSubmit").on("click", function() {
+                $('#tblTasks').DataTable().ajax.reload();
+            });
+
+            $("#addlProj").on("change", function() {
+                let pId = $(this).val();
+                getAOrgs(pId);
+            });
+
+            $("#eddlProj").on("change", function() {
+                let pId = $(this).val();
+                getEOrgs(pId);
+            });
+
+            connection.on("ReceiveMessage", function (message, senderId) {
+                let currentId = connection.connectionId;
+                let alnbcolor = senderId === currentId ? "text-end" : "border-primary-subtle";
+                $("#divComment").append(`<span class="d-block text-primary px-2 py-1 mb-2 border ${alnbcolor}" style="font-size:11px;">${message}</span>`);
+            });
+
+            $('#commentModal').on('hide.bs.modal', function () {
+                connection.invoke("LeaveGroup", $('#ctId').val()).catch(function (err) {
+                    console.error(err.toString());
+                });
+            });
+        });
+
+        function getProjects(){
+            $.ajax({
+                url: '/Setup/GetProjects',
+                type: "GET",
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#ddlProj').empty();
+                        $('#ddlProj').append('<option value="" selected>All</option>');
+                        $.each(result.data, function (index, value) {
+                            $('#ddlProj').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function getOrgs(pId){
+            $.ajax({
+                url: '/Setup/GetOrgsByProject',
+                type: "GET",
+                dataType: "json",
+                data: { pid : pId },
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#ddlOrg').empty();
+                        $('#ddlOrg').append('<option value="" selected>All</option>');
+                        $.each(result.data, function (index, value) {
+                            $('#ddlOrg').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function getUsers(){
+            $.ajax({
+                url: '/Setup/GetBUsers',
+                type: "GET",
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#ddlUser').empty();
+                        $('#ddlUser').append('<option value="" selected>All</option>');
+                        $.each(result.data, function (index, value) {
+                            $('#ddlUser').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function addTask() {
+            getATProjects();
+            getAUsers();
+            $('#addTaskModal').modal('show');
+        }
+
+        function getATProjects(){
+            $.ajax({
+                url: '/Setup/GetProjects',
+                type: "GET",
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#addlProj').empty();
+                        $('#addlProj').append('<option value="" selected disabled>Select Project</option>');
+                        $.each(result.data, function (index, value) {
+                            $('#addlProj').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function getAOrgs(pId){
+            $.ajax({
+                url: '/Setup/GetOrgsByProject',
+                type: "GET",
+                dataType: "json",
+                data: { pid : pId },
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#addlOrg').empty();
+                        $.each(result.data, function (index, value) {
+                            $('#addlOrg').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function getAUsers(){
+            $.ajax({
+                url: '/Setup/GetBUsers',
+                type: "GET",
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#addlUserAssigned').empty();
+                        $('#addlUserAssigned').append('<option value="" selected disabled>Select User</option>');
+                        $.each(result.data, function (index, value) {
+                            $('#addlUserAssigned').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function createTask() {
+            var objData = {
+                'Title': $('#atxtTitle').val(),
+                'Description': $('#atxtDesc').val(),
+                'ProjectId': $('#addlProj').val(),
+                'OrgId': $('#addlOrg').val(),
+                'Type': $('#addlType').val(),
+                'Priority': $('#addlPriority').val(),
+                'UserAssigned': $('#addlUserAssigned').val(),
+                'DueDate': $('#atxtDueDate').val(),
+                'Status': '0'
+            };
+
+            $.ajax({
+                url: "/Task/CreateTask",
+                method: "Post",
+                data: JSON.stringify(objData),
+                dataType: "json",
+                contentType: "application/json; charset=utf-8",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success) {
+                        $('#addTaskModal').modal('hide');
+                        $('#tblTasks').DataTable().ajax.reload();
+                        Toast('Success', result.message, 'success');
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                }
+            });
+        }
+
+        function editTask(id) {
+            getEProjects();
+
+            $.ajax({
+                type: "GET",
+                url: "/Task/GetTask?id=" + id,
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#tId').val(result.data.id);
+                        $('#etxtTitle').val(result.data.title);
+                        $('#etxtDesc').val(result.data.description);
+                        $('#eddlProj').val(result.data.projectId);
+                        getEOrgs(result.data.projectId, function (){
+                            $('#eddlOrg').val(result.data.orgId);
+                        });
+                        $('#eddlType').val(result.data.type);
+                        $('#eddlPriority').val(result.data.priority);
+                        getEUsers(function (){$('#eddlUserAssigned').val(result.data.userAssigned);});
+                        $('#etxtDueDate').val(result.data.dueDate);
+                        if (result.data.status == 3){
+                            $('#eddlUserAssigned').prop("disabled", true);
+                            $('#etxtDueDate').prop("disabled", true);
+                        }
+                        else {
+                            $('#eddlUserAssigned').prop("disabled", false);
+                            $('#etxtDueDate').prop("disabled", false);
+                        }
+                        $('#editTaskModal').modal('show');
+                    } else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                }
+            });
+        }
+
+        function getEUsers(callback){
+            $.ajax({
+                url: '/Setup/GetBUsers',
+                type: "GET",
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#eddlUserAssigned').empty();
+                        $.each(result.data, function (index, value) {
+                            $('#eddlUserAssigned').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                        if (callback) callback();
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function updateTask() {
+            var objData = {
+                'Id': $('#tId').val(),
+                'Title': $('#etxtTitle').val(),
+                'ProjectId': $('#eddlProj').val(),
+                'OrgId': $('#eddlOrg').val(),
+                'Description': $('#etxtDesc').val(),
+                'Type': $('#eddlType').val(),
+                'Priority': $('#eddlPriority').val(),
+                'UserAssigned': $('#eddlUserAssigned').val(),
+                'DueDate': $('#etxtDueDate').val(),
+            };
+
+            $.ajax({
+                url: "/Task/UpdateTask",
+                method: "POST",
+                data: JSON.stringify(objData),
+                dataType: "json",
+                contentType: "application/json; charset=utf-8",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success) {
+                        $('#editTaskModal').modal('hide');
+                        $('#tblTasks').DataTable().ajax.reload();
+                        Toast('Success', result.message, 'success');
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                }
+            });
+        }
+
+        function deleteTask(id) {
+            if (confirm("Are you sure you want to delete this item?")) {
+                $.ajax({
+                    url: "/Task/DeleteTask",
+                    method: "POST",
+                    data: { id: id },
+                    dataType: "json",
+                    success: function (result) {
+                        //console.log(result);
+                        if (result.success) {
+                            $('#tblTasks').DataTable().ajax.reload();
+                            Toast('Success', result.message, 'success');
+                        }
+                        else {
+                            Toast('Error', result.message, 'error');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error("Error:", error);
+                    }
+                });
+            }
+        }
+
+        function getEProjects(){
+            $.ajax({
+                url: '/Setup/GetProjects',
+                type: "GET",
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#eddlProj').empty();
+                        $.each(result.data, function (index, value) {
+                            $('#eddlProj').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function getEOrgs(pId, callback){
+            $.ajax({
+                url: '/Setup/GetOrgsByProject',
+                type: "GET",
+                dataType: "json",
+                data: { pid : pId },
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        $('#eddlOrg').empty();
+                        $.each(result.data, function (index, value) {
+                            $('#eddlOrg').append('<option value="' + value.id + '">' + value.name + '</option>');
+                        });
+                        if (callback) callback();
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function addComment(tid) {
+            $("#divComment").empty();
+            $('#ctId').val(tid);
+
+            connection.invoke("JoinGroup", tid.toString()).catch(function (err) {
+                console.error(err.toString());
+            });
+
+            $.ajax({
+                url: '/Task/GetComments',
+                type: "GET",
+                data: { id: tid },
+                dataType: "json",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success){
+                        if (result.data.length > 0) {
+                            $.each(result.data, function(key, value) {
+                                $("#divComment").append(`<span style="display:block;line-height: normal;font-size:9px;color:#2b5d98;">${value.userCreatedName} | ${value.createdat}</span> <span style="display:block;line-height:normal;margin-bottom:5px;font-size:11px;">${value.text}</span>`);
+                            });
+
+                            $('#commentModal').on('shown.bs.modal', function () {
+                                let divComment = $("#divComment");
+                                divComment.scrollTop(divComment[0].scrollHeight);
+                            });
+                        }
+
+                        $('#commentModal').modal('show');
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    alert(status + " : " + error);
+                }
+            });
+        }
+
+        function createComments() {
+            var objData = { 'TaskId': $('#ctId').val(), 'Text': $('#txtComment').val() };
+
+            $.ajax({
+                url: "/Task/CreateComment",
+                method: "Post",
+                data: JSON.stringify(objData),
+                dataType: "json",
+                contentType: "application/json; charset=utf-8",
+                success: function (result) {
+                    //console.log(result);
+                    if (result.success) {
+                        connection.invoke("SendMessageToGroup", $('#ctId').val(), $('#txtComment').val()).catch(function (err) {
+                            console.error(err.toString());
+                        });
+                        $('#txtComment').val('');
+                        Toast('Success', result.message, 'success');
+                    }
+                    else {
+                        Toast('Error', result.message, 'error');
+                    }
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error:", error);
+                }
+            });
+        }
+    </script>
+}
